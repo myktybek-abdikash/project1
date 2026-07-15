@@ -81,6 +81,8 @@ CREATE TABLE IF NOT EXISTS report_rows (
   account_number  TEXT,                     -- 5. Номер р/с
   head_name       TEXT,                     -- 6. Руководитель
   pm_name         TEXT,                     -- 7. ПМ
+  head_user_id    INTEGER REFERENCES users(id),  -- для ролевого доступа (не по ФИО)
+  pm_user_id      INTEGER REFERENCES users(id),
   region          TEXT,                     -- 8. Регион
   activity_type   TEXT,                     -- 9. Вид деятельности
   amount          REAL,                     -- 10. Сумма

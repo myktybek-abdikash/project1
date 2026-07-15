@@ -9,7 +9,7 @@ export const incomesRouter = Router();
 incomesRouter.get('/incomes', requireRole('finance', 'admin'), (req, res) => {
   const db = getDb();
   const totals = db.prepare(
-    `SELECT d.name AS department, SUM(i.amount) AS total
+    `SELECT d.name AS department, ROUND(SUM(i.amount), 2) AS total
      FROM incomes i JOIN departments d ON d.id = i.department_id
      GROUP BY d.name ORDER BY d.name`
   ).all();

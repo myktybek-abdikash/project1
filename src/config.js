@@ -16,5 +16,6 @@ export const config = {
   adempiereUrl: process.env.ADEMPIERE_URL || 'http://localhost:4100',
   // Время ежедневного запуска обработки (по ТЗ 10:00, настраивается)
   scheduleCron: process.env.SCHEDULE_CRON || '0 10 * * *',
+  timezone: process.env.TIMEZONE || 'Asia/Almaty',
   sessionTtlMs: 8 * 60 * 60 * 1000,
 };

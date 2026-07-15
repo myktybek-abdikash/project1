@@ -138,3 +138,73 @@ test('finalizeReport: без ошибок → public', async () => {
   db.prepare(`UPDATE report_rows SET row_status = 'ok', error_reason = NULL`).run();
   assert.equal(finalizeReport(db, 1), 'public');
 });
+
+// --- кейсы из адверсариального ревью ---
+
+test('идемпотентность: повторный запуск не создаёт дубликат отчёта', async () => {
+  const { db } = await buildDemoReport();
+  const second = await buildReportForDates(db, previousBusinessDays(new Date(2026, 6, 15)),
+    { adempiere: fakeAdempiere, now: new Date(2026, 6, 15) });
+  assert.equal(second.status, 'empty');
+  assert.equal(second.reportId, null);
+  assert.equal(db.prepare('SELECT COUNT(*) c FROM reports').get().c, 1);
+});
+
+test('несколько платежей по одной СФ: сумма строки НЕ перезаписывается итогом реализации', async () => {
+  const db = openMemoryDb();
+  const now = new Date(2026, 6, 15);
+  seed(db, { now });
+  const txDate = previousBusinessDays(now)[0];
+  // две частичные оплаты по одной счёт-фактуре MULTI-1 (71П, чекбокс true)
+  const ins = db.prepare(
+    `INSERT INTO statement_transactions
+       (date, correspondent, sender_bin_iin, settlement_acc, account_number, payment_purpose, debit, credit)
+     VALUES (?, 'ТОО "Картел Логистика"', '333333333333', 'Аврора Транс', 'KZ001', ?, 0, ?)`);
+  ins.run(txDate, 'Оплата по счету MULTI-1, часть 1', 500000);
+  ins.run(txDate, 'Оплата по счету MULTI-1, часть 2', 500000);
+  const adempiere = {
+    async lookupDepartments(items) {
+      return items.map((i) => ({ invoiceNumber: i.invoiceNumber,
+        departmentCode: i.invoiceNumber === 'MULTI-1' ? '71П' : null }));
+    },
+    async lookupSalesReport(items) {
+      return items.map((i) => i.value === 'MULTI-1'
+        ? { invoiceNumber: 'MULTI-1', departmentCode: '71П', pm: 'Дана Серикова',
+            amount: 1000000, counterparty: 'ТОО "Картел Логистика"',
+            region: 'Чимкент, Туркестанская область', activityType: 'Транспортировка' }
+        : { invoiceNumber: i.value, pm: null });
+    },
+  };
+  // обрабатываем только эти две транзакции: остальные пометим processed
+  db.prepare(`UPDATE statement_transactions SET processed = 1 WHERE payment_purpose NOT LIKE '%MULTI-1%'`).run();
+  await buildReportForDates(db, [txDate], { adempiere, now });
+  const rows = db.prepare(`SELECT amount, amount_rest, row_status FROM report_rows`).all();
+  assert.equal(rows.length, 2);
+  for (const r of rows) {
+    assert.equal(r.row_status, 'ok');       // 500000+500000 = 1000000 — суммы сходятся
+    assert.equal(r.amount, 500000);         // кредит выписки, не итог реализации
+    assert.equal(r.amount_rest, 500000);    // ставка 0 % для Картел+71П
+  }
+});
+
+test('уведомление не дублируется при повторной проверке статуса', async () => {
+  const { db } = await buildDemoReport();
+  finalizeReport(db, 1);
+  finalizeReport(db, 1);
+  assert.equal(db.prepare('SELECT COUNT(*) c FROM notifications').get().c, 1);
+});
+
+test('падение Adempiere не оставляет отчёт-сироту', async () => {
+  const db = openMemoryDb();
+  const now = new Date(2026, 6, 15);
+  seed(db, { now });
+  const broken = {
+    async lookupDepartments() { throw new Error('Adempiere недоступен'); },
+    async lookupSalesReport() { throw new Error('Adempiere недоступен'); },
+  };
+  await assert.rejects(
+    () => buildReportForDates(db, previousBusinessDays(now), { adempiere: broken, now }));
+  assert.equal(db.prepare('SELECT COUNT(*) c FROM reports').get().c, 0);
+  // транзакции не помечены обработанными — следующий запуск их подхватит
+  assert.equal(db.prepare('SELECT COUNT(*) c FROM statement_transactions WHERE processed = 1').get().c, 0);
+});

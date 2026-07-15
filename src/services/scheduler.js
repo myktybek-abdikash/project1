@@ -11,12 +11,17 @@ export async function runDailyProcessing({ now = new Date() } = {}) {
   const db = getDb();
   const dates = previousBusinessDays(now);
   const result = await buildReportForDates(db, dates, { now });
-  console.log(`[scheduler] Отчёт #${result.reportId} за ${dates.join(', ')}: ` +
-    `${result.rowCount} строк, статус ${result.status}`);
+  if (result.status === 'empty') {
+    console.log(`[scheduler] За ${dates.join(', ')} нет необработанных кредитовых транзакций`);
+  } else {
+    console.log(`[scheduler] Отчёт #${result.reportId} за ${dates.join(', ')}: ` +
+      `${result.rowCount} строк, статус ${result.status}`);
+  }
   return result;
 }
 
 export function startScheduler() {
+  // timezone фиксирует «10:00 по ТЗ» независимо от таймзоны сервера/контейнера
   cron.schedule(config.scheduleCron, () => {
     runDailyProcessing().catch((err) => {
       console.error('[scheduler] Ошибка обработки выписок:', err);
@@ -24,6 +29,6 @@ export function startScheduler() {
       db.prepare('INSERT INTO audit_log (user_id, action, details) VALUES (NULL, ?, ?)')
         .run('scheduler.error', String(err));
     });
-  });
-  console.log(`[scheduler] Расписание обработки выписок: cron «${config.scheduleCron}»`);
+  }, { timezone: config.timezone });
+  console.log(`[scheduler] Расписание обработки выписок: cron «${config.scheduleCron}» (${config.timezone})`);
 }

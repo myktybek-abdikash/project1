@@ -18,7 +18,8 @@ const FILL = {
 export async function exportReportToExcel(report, rows) {
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet(`Отчёт ${report.id}`);
-  ws.addRow([`Отчёт о поступлениях № ${report.id} за ${report.report_date}`]);
+  const periodRu = report.report_date.replace(/\d{4}-\d{2}-\d{2}/g, formatRu);
+  ws.addRow([`Отчёт о поступлениях № ${report.id} за ${periodRu}`]);
   ws.mergeCells(1, 1, 1, HEADERS.length);
   ws.getRow(1).font = { bold: true, size: 14 };
   ws.addRow(HEADERS).font = { bold: true };

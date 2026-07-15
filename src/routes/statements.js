@@ -23,6 +23,10 @@ statementsRouter.get('/statements', requireRole('finance', 'admin'), (req, res) 
 statementsRouter.post('/statements/process', requireRole('finance', 'admin'), async (req, res) => {
   try {
     const result = await runDailyProcessing();
+    if (result.status === 'empty') {
+      logAction(req.user.id, 'statements.process', 'Ручной запуск: необработанных транзакций нет');
+      return res.redirect(`/statements?error=${encodeURIComponent('Необработанных кредитовых транзакций за предыдущий рабочий день нет — все уже обработаны.')}`);
+    }
     logAction(req.user.id, 'statements.process',
       `Ручной запуск: отчёт #${result.reportId}, строк ${result.rowCount}, статус ${result.status}`);
     res.redirect(`/reports/${result.reportId}`);

@@ -20,7 +20,7 @@ export function createApp() {
   const app = express();
   app.set('view engine', 'ejs');
   app.set('views', path.join(__dirname, 'views'));
-  app.use(express.urlencoded({ extended: true }));
+  app.use(express.urlencoded({ extended: true, limit: '64kb', parameterLimit: 200 }));
   app.use(express.static(path.join(__dirname, '..', 'public')));
   app.use(attachUser);
   app.use(auditMiddleware);
@@ -38,8 +38,8 @@ export function createApp() {
   });
   // eslint-disable-next-line no-unused-vars
   app.use((err, req, res, next) => {
-    console.error(err);
-    res.status(500).render('error', { title: 'Ошибка', message: 'Внутренняя ошибка сервера: ' + err.message });
+    console.error(err); // детали — только в серверный лог, клиенту не раскрываются
+    res.status(500).render('error', { title: 'Ошибка', message: 'Внутренняя ошибка сервера. Обратитесь к администратору.' });
   });
   return app;
 }

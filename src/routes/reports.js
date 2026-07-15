@@ -17,20 +17,21 @@ function visibleReports(db, user) {
   if (user.role === 'finance' || user.role === 'admin') {
     return db.prepare('SELECT * FROM reports ORDER BY id DESC').all();
   }
-  const field = user.role === 'pm' ? 'pm_name' : 'head_name';
+  // доступ ПМ/руководителя — по ID пользователя, а не по ФИО (однофамильцы)
+  const field = user.role === 'pm' ? 'pm_user_id' : 'head_user_id';
   return db.prepare(
     `SELECT DISTINCT r.* FROM reports r
      JOIN report_rows rr ON rr.report_id = r.id
      WHERE r.status = 'public' AND rr.${field} = ?
      ORDER BY r.id DESC`
-  ).all(user.full_name);
+  ).all(user.id);
 }
 
 function reportRowsForUser(db, reportId, user, filters = {}) {
   const cond = ['rr.report_id = ?'];
   const params = [reportId];
-  if (user.role === 'pm') { cond.push('rr.pm_name = ?'); params.push(user.full_name); }
-  if (user.role === 'head') { cond.push('rr.head_name = ?'); params.push(user.full_name); }
+  if (user.role === 'pm') { cond.push('rr.pm_user_id = ?'); params.push(user.id); }
+  if (user.role === 'head') { cond.push('rr.head_user_id = ?'); params.push(user.id); }
   if (filters.pm) { cond.push('rr.pm_name LIKE ?'); params.push(`%${filters.pm}%`); }
   if (filters.head) { cond.push('rr.head_name LIKE ?'); params.push(`%${filters.head}%`); }
   if (filters.counterparty) { cond.push('rr.counterparty LIKE ?'); params.push(`%${filters.counterparty}%`); }
@@ -49,8 +50,13 @@ function canSeeReport(db, report, user) {
 reportsRouter.get('/reports', requireAuth, (req, res) => {
   const db = getDb();
   let reports = visibleReports(db, req.user);
-  // Фильтры по BPMN: дата формирования, ПМ, руководитель, контрагент, подразделение
-  const { date, pm, head, counterparty, department } = req.query;
+  // Фильтры по ролям (BPMN): фин.отдел — все; руководитель — дата/ПМ/контрагент;
+  // ПМ — дата/контрагент. Непредусмотренные ролью параметры отбрасываются.
+  const isFinance = req.user.role === 'finance' || req.user.role === 'admin';
+  const { date, counterparty } = req.query;
+  const pm = (isFinance || req.user.role === 'head') ? req.query.pm : undefined;
+  const head = isFinance ? req.query.head : undefined;
+  const department = isFinance ? req.query.department : undefined;
   if (date) reports = reports.filter((r) => r.created_at.startsWith(date));
   if (pm || head || counterparty || department) {
     reports = reports.filter((r) =>
@@ -100,6 +106,14 @@ reportsRouter.post('/reports/:id/rows/:rowId', requireAuth, async (req, res) => 
     return res.status(403).render('error', { title: 'Доступ запрещён', message: 'Редактировать отчёт может только сотрудник фин.отдела.' });
   }
   const db = getDb();
+  const report = db.prepare('SELECT * FROM reports WHERE id = ?').get(req.params.id);
+  if (report?.status === 'public') {
+    // опубликованный отчёт уже разнесён в «Приходы» и файл «Выписки» — правка запрещена
+    return res.status(409).render('error', {
+      title: 'Отчёт опубликован',
+      message: 'Отчёт уже опубликован: «Приходы» и файл «Выписки» сформированы. Редактирование доступно только для отчётов с ошибками.',
+    });
+  }
   const row = db.prepare('SELECT * FROM report_rows WHERE id = ? AND report_id = ?')
     .get(req.params.rowId, req.params.id);
   if (!row) {

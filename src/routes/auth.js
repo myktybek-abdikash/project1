@@ -19,7 +19,8 @@ authRouter.post('/login', (req, res) => {
   }
   const token = createSession(user.id);
   logAction(user.id, 'auth.login');
-  res.setHeader('Set-Cookie', `sid=${token}; HttpOnly; Path=/; SameSite=Lax`);
+  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
+  res.setHeader('Set-Cookie', `sid=${token}; HttpOnly; Path=/; SameSite=Lax${secure}`);
   res.redirect('/reports');
 });
 

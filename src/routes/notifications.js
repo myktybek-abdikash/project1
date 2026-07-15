@@ -13,9 +13,12 @@ notificationsRouter.get('/notifications', requireAuth, (req, res) => {
 });
 
 notificationsRouter.post('/notifications/:id/read', requireAuth, (req, res) => {
-  getDb().prepare('UPDATE notifications SET is_read = 1 WHERE id = ? AND user_id = ?')
+  const db = getDb();
+  // link выбирается тем же условием, что и UPDATE — чужое уведомление недоступно
+  const item = db.prepare('SELECT link FROM notifications WHERE id = ? AND user_id = ?')
+    .get(req.params.id, req.user.id);
+  db.prepare('UPDATE notifications SET is_read = 1 WHERE id = ? AND user_id = ?')
     .run(req.params.id, req.user.id);
-  const item = getDb().prepare('SELECT link FROM notifications WHERE id = ?').get(req.params.id);
   res.redirect(item?.link || '/notifications');
 });
 

@@ -2,8 +2,6 @@
 //   во вторник обрабатываются выписки за понедельник,
 //   в понедельник — за пятницу, субботу и воскресенье.
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
 export function toIsoDate(d) {
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, '0');
@@ -32,7 +30,8 @@ export function previousBusinessDays(today = new Date()) {
   else daysBack = 1;                // вт–сб → вчера
   const dates = [];
   for (let i = daysBack; i >= 1; i--) {
-    dates.push(toIsoDate(new Date(base.getTime() - i * DAY_MS)));
+    // календарная арифметика (а не −i×24ч): не ломается при переходе на летнее время
+    dates.push(toIsoDate(new Date(base.getFullYear(), base.getMonth(), base.getDate() - i)));
   }
   return dates;
 }
