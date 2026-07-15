@@ -20,7 +20,7 @@
       <td><%= it.activity_type %></td>
       <td><%= it.head_name %></td>
       <td><%= it.department_name %> <span class="muted small">(авто по ПМ)</span></td>
-      <td><button class="btn btn-small" onclick='openForm(<%- JSON.stringify(it) %>)'>✏ Редактировать</button></td>
+      <td><button class="btn btn-small" data-row="<%= JSON.stringify(it) %>" onclick="openForm(this)">✏ Редактировать</button></td>
     </tr>
   <% } %>
   </tbody>
@@ -63,7 +63,8 @@
   function showDept(sel) {
     document.getElementById('deptAuto').value = sel.selectedOptions[0]?.dataset.dept || '(нет подразделения у ПМ)';
   }
-  function openForm(it) {
+  function openForm(btn) {
+    const it = btn instanceof HTMLElement ? JSON.parse(btn.dataset.row) : btn;
     const f = document.querySelector('#formDialog form');
     document.getElementById('formTitle').textContent = it ? 'Редактировать запись' : 'Добавить запись';
     f.elements.id.value = it?.id ?? '';

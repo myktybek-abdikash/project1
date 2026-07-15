@@ -47,7 +47,7 @@
       <td class="num"><%= r.amount_rest != null ? r.amount_rest.toLocaleString('ru-RU') : '—' %></td>
       <td class="small"><%= r.error_reason ?? '' %></td>
       <% if (canEdit) { %>
-        <td><button class="btn btn-small" onclick="openEdit(<%- JSON.stringify(JSON.stringify(r)) %>)">✏ Редактировать</button></td>
+        <td><button class="btn btn-small" data-row="<%= JSON.stringify(r) %>" onclick="openEdit(this)">✏ Редактировать</button></td>
       <% } %>
     </tr>
   <% }) %>
@@ -81,8 +81,8 @@
   </form>
 </dialog>
 <script>
-  function openEdit(json) {
-    const r = JSON.parse(json);
+  function openEdit(btn) {
+    const r = JSON.parse(btn.dataset.row);
     const form = document.getElementById('editForm');
     form.action = `/reports/<%= report.id %>/rows/${r.id}`;
     for (const key of ['date','department','counterparty','settlement_acc','account_number','head_name','pm_name','region','activity_type','amount']) {

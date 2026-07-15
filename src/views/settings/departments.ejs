@@ -16,7 +16,7 @@
       <td><%= d.id %></td>
       <td><%= d.name %></td>
       <td><%= d.search_in_report ? '✓ да' : '— нет' %></td>
-      <td><button class="btn btn-small" onclick='openForm(<%- JSON.stringify(d) %>)'>✏ Редактировать</button></td>
+      <td><button class="btn btn-small" data-row="<%= JSON.stringify(d) %>" onclick="openForm(this)">✏ Редактировать</button></td>
     </tr>
   <% } %>
   </tbody>
@@ -36,7 +36,8 @@
   </form>
 </dialog>
 <script>
-  function openForm(d) {
+  function openForm(btn) {
+    const d = btn instanceof HTMLElement ? JSON.parse(btn.dataset.row) : btn;
     const f = document.querySelector('#formDialog form');
     document.getElementById('formTitle').textContent = d ? 'Редактировать подразделение' : 'Добавить подразделение';
     f.elements.id.value = d?.id ?? '';

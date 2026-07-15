@@ -22,7 +22,7 @@
       <td><%= it.date_from %></td>
       <td><%= it.date_to %></td>
       <td><%= it.active ? '✓ да' : '— нет' %></td>
-      <td><button class="btn btn-small" onclick='openForm(<%- JSON.stringify(it) %>)'>✏ Редактировать</button></td>
+      <td><button class="btn btn-small" data-row="<%= JSON.stringify(it) %>" onclick="openForm(this)">✏ Редактировать</button></td>
     </tr>
   <% } %>
   </tbody>
@@ -56,7 +56,8 @@
   </form>
 </dialog>
 <script>
-  function openForm(it) {
+  function openForm(btn) {
+    const it = btn instanceof HTMLElement ? JSON.parse(btn.dataset.row) : btn;
     const f = document.querySelector('#formDialog form');
     document.getElementById('formTitle').textContent = it ? 'Редактировать ставку' : 'Добавить ставку';
     f.elements.id.value = it?.id ?? '';
