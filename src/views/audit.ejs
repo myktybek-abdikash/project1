@@ -1,0 +1,18 @@
+<%- include('partials/head') %>
+<h1>Аудит-лог</h1>
+<p class="hint">Все действия пользователей и автоматические операции с отметкой времени и ID пользователя.</p>
+<table class="table">
+  <thead><tr><th>ID</th><th>Время</th><th>Пользователь</th><th>Действие</th><th>Детали</th></tr></thead>
+  <tbody>
+  <% for (const a of items) { %>
+    <tr>
+      <td><%= a.id %></td>
+      <td class="mono small"><%= a.created_at %></td>
+      <td><%= a.full_name ?? 'Система' %></td>
+      <td><code><%= a.action %></code></td>
+      <td class="small"><%= a.details ?? '' %></td>
+    </tr>
+  <% } %>
+  </tbody>
+</table>
+<%- include('partials/foot') %>

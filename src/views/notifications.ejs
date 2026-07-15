@@ -1,0 +1,20 @@
+<%- include('partials/head') %>
+<h1>Уведомления</h1>
+<% if (items.length === 0) { %>
+  <div class="card"><p>Уведомлений нет.</p></div>
+<% } else { %>
+<div class="notif-list">
+  <% for (const n of items) { %>
+    <div class="notif <%= n.is_read ? 'notif-read' : 'notif-unread' %>">
+      <div>
+        <div><%= n.message %></div>
+        <div class="muted small"><%= n.created_at %></div>
+      </div>
+      <form method="post" action="/notifications/<%= n.id %>/read">
+        <button class="btn btn-small" type="submit"><%= n.is_read ? 'Открыть' : 'Перейти к отчёту' %></button>
+      </form>
+    </div>
+  <% } %>
+</div>
+<% } %>
+<%- include('partials/foot') %>

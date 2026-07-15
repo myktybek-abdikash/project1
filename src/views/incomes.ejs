@@ -1,0 +1,35 @@
+<%- include('partials/head') %>
+<h1>Приходы</h1>
+<p class="hint">Обновляется автоматически после публикации отчёта о поступлениях
+(сумма приходов подразделения увеличивается на «Сумму (Остаток)»).</p>
+
+<h2>Итоги по подразделениям</h2>
+<% if (totals.length === 0) { %>
+  <div class="card"><p>Приходов пока нет — они появятся после публикации отчёта без ошибок.</p></div>
+<% } else { %>
+<table class="table table-compact">
+  <thead><tr><th>Подразделение</th><th class="num">Сумма приходов</th></tr></thead>
+  <tbody>
+  <% for (const t of totals) { %>
+    <tr><td><%= t.department %></td><td class="num"><strong><%= t.total.toLocaleString('ru-RU') %></strong></td></tr>
+  <% } %>
+  </tbody>
+</table>
+
+<h2>Последние записи</h2>
+<table class="table">
+  <thead><tr><th>ID</th><th>Дата</th><th>Подразделение</th><th class="num">Сумма</th><th>Отчёт</th></tr></thead>
+  <tbody>
+  <% for (const it of items) { %>
+    <tr>
+      <td><%= it.id %></td>
+      <td><%= it.date.split('-').reverse().join('.') %></td>
+      <td><%= it.department %></td>
+      <td class="num"><%= it.amount.toLocaleString('ru-RU') %></td>
+      <td><a href="/reports/<%= it.report_id %>">#<%= it.report_id %></a></td>
+    </tr>
+  <% } %>
+  </tbody>
+</table>
+<% } %>
+<%- include('partials/foot') %>

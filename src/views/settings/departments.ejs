@@ -1,0 +1,48 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+  <h1>Справочник подразделений</h1>
+  <button class="btn btn-primary" onclick="openForm()">+ Добавить</button>
+</div>
+<a class="btn btn-ghost" href="/settings">← Назад</a>
+
+<% if (items.length === 0) { %>
+  <div class="card"><p>Записей нет. Нажмите «Добавить», чтобы создать первую.</p></div>
+<% } else { %>
+<table class="table">
+  <thead><tr><th>ID</th><th>Название подразделения</th><th>Искать данные в отчёте</th><th></th></tr></thead>
+  <tbody>
+  <% for (const d of items) { %>
+    <tr>
+      <td><%= d.id %></td>
+      <td><%= d.name %></td>
+      <td><%= d.search_in_report ? '✓ да' : '— нет' %></td>
+      <td><button class="btn btn-small" onclick='openForm(<%- JSON.stringify(d) %>)'>✏ Редактировать</button></td>
+    </tr>
+  <% } %>
+  </tbody>
+</table>
+<% } %>
+
+<dialog id="formDialog">
+  <form method="post" action="/settings/departments" class="edit-form">
+    <h2 id="formTitle">Добавить подразделение</h2>
+    <input type="hidden" name="id">
+    <label>Название подразделения <input name="name" required></label>
+    <label class="check"><input type="checkbox" name="search_in_report" value="1"> Искать данные в отчёте</label>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-ghost" onclick="document.getElementById('formDialog').close()">Отмена</button>
+      <button type="submit" class="btn btn-primary">Сохранить</button>
+    </div>
+  </form>
+</dialog>
+<script>
+  function openForm(d) {
+    const f = document.querySelector('#formDialog form');
+    document.getElementById('formTitle').textContent = d ? 'Редактировать подразделение' : 'Добавить подразделение';
+    f.elements.id.value = d?.id ?? '';
+    f.elements.name.value = d?.name ?? '';
+    f.elements.search_in_report.checked = !!(d && d.search_in_report);
+    document.getElementById('formDialog').showModal();
+  }
+</script>
+<%- include('../partials/foot') %>

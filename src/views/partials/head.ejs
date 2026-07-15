@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %> — Финансовый модуль</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<% if (user) { %>
+<header class="topbar">
+  <div class="brand">Финансовый модуль <span class="brand-sub">avh.kz</span></div>
+  <nav>
+    <a href="/reports">Отчёты о поступлениях</a>
+    <% if (user.role === 'finance' || user.role === 'admin') { %>
+      <a href="/statements">Выписки</a>
+      <a href="/incomes">Приходы</a>
+      <a href="/settings">Настройки</a>
+    <% } %>
+    <% if (user.role === 'admin') { %><a href="/audit">Аудит</a><% } %>
+    <a href="/notifications" class="notif-link">Уведомления<% if (unreadCount > 0) { %><span class="badge"><%= unreadCount %></span><% } %></a>
+  </nav>
+  <div class="userbox">
+    <span><%= user.full_name %> · <%= {finance:'Фин.отдел', pm:'Проектный менеджер', head:'Руководитель', admin:'Администратор'}[user.role] %></span>
+    <form method="post" action="/logout"><button class="btn btn-ghost" type="submit">Выйти</button></form>
+  </div>
+</header>
+<% } %>
+<main class="container">

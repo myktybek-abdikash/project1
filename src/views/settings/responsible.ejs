@@ -1,0 +1,81 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+  <h1>Справочник ответственных лиц подразделений</h1>
+  <button class="btn btn-primary" onclick="openForm()">+ Добавить</button>
+</div>
+<a class="btn btn-ghost" href="/settings">← Назад</a>
+
+<% if (items.length === 0) { %>
+  <div class="card"><p>Записей нет. Нажмите «Добавить», чтобы создать первую.</p></div>
+<% } else { %>
+<table class="table">
+  <thead><tr><th>ID</th><th>ПМ</th><th>Контрагент</th><th>Регион</th><th>Вид деятельности</th><th>Руководитель</th><th>Подразделение</th><th></th></tr></thead>
+  <tbody>
+  <% for (const it of items) { %>
+    <tr>
+      <td><%= it.id %></td>
+      <td><%= it.pm_name %></td>
+      <td><%= it.counterparty_name %></td>
+      <td><%= it.region %></td>
+      <td><%= it.activity_type %></td>
+      <td><%= it.head_name %></td>
+      <td><%= it.department_name %> <span class="muted small">(авто по ПМ)</span></td>
+      <td><button class="btn btn-small" onclick='openForm(<%- JSON.stringify(it) %>)'>✏ Редактировать</button></td>
+    </tr>
+  <% } %>
+  </tbody>
+</table>
+<% } %>
+
+<dialog id="formDialog">
+  <form method="post" action="/settings/responsible" class="edit-form">
+    <h2 id="formTitle">Добавить запись</h2>
+    <input type="hidden" name="id">
+    <div class="grid2">
+      <label>Проектный менеджер
+        <select name="pm_user_id" required onchange="showDept(this)">
+          <% for (const u of users) { %>
+            <option value="<%= u.id %>" data-dept="<%= departments.find(d => d.id === u.department_id)?.name ?? '' %>"><%= u.full_name %></option>
+          <% } %>
+        </select>
+      </label>
+      <label>Контрагент
+        <select name="counterparty_id" required>
+          <% for (const c of counterparties) { %><option value="<%= c.id %>"><%= c.name %></option><% } %>
+        </select>
+      </label>
+      <label>Регион <input name="region" required placeholder="вводится вручную"></label>
+      <label>Вид деятельности <input name="activity_type" required placeholder="вводится вручную"></label>
+      <label>Руководитель
+        <select name="head_user_id" required>
+          <% for (const u of users) { %><option value="<%= u.id %>"><%= u.full_name %></option><% } %>
+        </select>
+      </label>
+      <label>Подразделение <input id="deptAuto" disabled placeholder="определится по ПМ"></label>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-ghost" onclick="document.getElementById('formDialog').close()">Отмена</button>
+      <button type="submit" class="btn btn-primary">Сохранить</button>
+    </div>
+  </form>
+</dialog>
+<script>
+  function showDept(sel) {
+    document.getElementById('deptAuto').value = sel.selectedOptions[0]?.dataset.dept || '(нет подразделения у ПМ)';
+  }
+  function openForm(it) {
+    const f = document.querySelector('#formDialog form');
+    document.getElementById('formTitle').textContent = it ? 'Редактировать запись' : 'Добавить запись';
+    f.elements.id.value = it?.id ?? '';
+    if (it) {
+      f.elements.pm_user_id.value = it.pm_user_id;
+      f.elements.counterparty_id.value = it.counterparty_id;
+      f.elements.region.value = it.region;
+      f.elements.activity_type.value = it.activity_type;
+      f.elements.head_user_id.value = it.head_user_id;
+    }
+    showDept(f.elements.pm_user_id);
+    document.getElementById('formDialog').showModal();
+  }
+</script>
+<%- include('../partials/foot') %>

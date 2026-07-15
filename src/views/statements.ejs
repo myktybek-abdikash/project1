@@ -1,0 +1,41 @@
+<%- include('partials/head') %>
+<div class="page-head">
+  <h1>Выписки — Транзакции по выпискам</h1>
+  <form method="post" action="/statements/process">
+    <button class="btn btn-primary" type="submit"
+      title="В проде запускается планировщиком ежедневно в 10:00; кнопка — ручной запуск">
+      ▶ Обработать выписки (за предыдущий рабочий день)
+    </button>
+  </form>
+</div>
+<% if (error) { %><div class="alert alert-red"><%= error %></div><% } %>
+<p class="hint">Автоматический запуск — ежедневно в 10:00. Обрабатываются строки с «Кредит» &gt; 0
+за предыдущий рабочий день (в понедельник — за пятницу, субботу и воскресенье).</p>
+
+<div class="table-wrap">
+<table class="table">
+  <thead>
+    <tr>
+      <th>Дата</th><th>Корреспондент</th><th>ИН отправителя</th><th>Расчетный счет</th>
+      <th>Номер р/с</th><th>Назначение платежа</th><th class="num">Дебет</th>
+      <th class="num">Кредит</th><th>Обработана</th>
+    </tr>
+  </thead>
+  <tbody>
+  <% for (const t of txs) { %>
+    <tr>
+      <td><%= t.date.split('-').reverse().join('.') %></td>
+      <td><%= t.correspondent %></td>
+      <td class="mono"><%= t.sender_bin_iin %></td>
+      <td><%= t.settlement_acc %></td>
+      <td class="mono"><%= t.account_number %></td>
+      <td class="small"><%= t.payment_purpose %></td>
+      <td class="num"><%= t.debit ? t.debit.toLocaleString('ru-RU') : '' %></td>
+      <td class="num"><strong><%= t.credit ? t.credit.toLocaleString('ru-RU') : '' %></strong></td>
+      <td><%= t.processed ? '✓' : '' %></td>
+    </tr>
+  <% } %>
+  </tbody>
+</table>
+</div>
+<%- include('partials/foot') %>

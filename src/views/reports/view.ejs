@@ -1,0 +1,95 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+  <h1>Отчёт о поступлениях № <%= report.id %> <span class="muted">за <%= report.report_date %></span></h1>
+  <div class="page-actions">
+    <% if (report.status === 'public') { %><span class="tag tag-green">Опубликован</span>
+    <% } else if (report.status === 'errors') { %><span class="tag tag-red">Есть ошибки — доступен только фин.отделу</span>
+    <% } else { %><span class="tag">Черновик</span><% } %>
+    <a class="btn btn-primary" href="/reports/<%= report.id %>/excel">⬇ Выгрузить в Excel</a>
+  </div>
+</div>
+
+<% if (saved) { %><div class="alert alert-green">Изменения сохранены. Проверка строки выполнена повторно.</div><% } %>
+<% const hasBad = rows.some(r => r.row_status !== 'ok'); %>
+<% if (hasBad && canEdit) { %>
+  <div class="alert alert-yellow">В отчёте есть строки с ошибками (красные) и предупреждениями (жёлтые).
+  Нажмите «Редактировать» в строке, исправьте данные и нажмите «Одобрить и сохранить» —
+  система повторит проверку и опубликует отчёт, когда ошибок не останется.</div>
+<% } %>
+
+<div class="table-wrap">
+<table class="table table-report">
+  <thead>
+    <tr>
+      <th>№</th><th>Дата</th><th>Подразделение</th><th>Контрагент / Статья</th>
+      <th>Расчетный счет</th><th>Номер р/с</th><th>Руководитель</th><th>ПМ</th>
+      <th>Регион</th><th>Вид деятельности</th><th class="num">Сумма</th>
+      <th class="num">% удерж.</th><th class="num">Резерв</th><th class="num">Сумма (Остаток)</th>
+      <th>Причина ошибки</th><% if (canEdit) { %><th></th><% } %>
+    </tr>
+  </thead>
+  <tbody>
+  <% rows.forEach((r, i) => { %>
+    <tr class="row-<%= r.row_status %>">
+      <td><%= i + 1 %></td>
+      <td><%= r.date.split('-').reverse().join('.') %></td>
+      <td><%= r.department ?? '—' %></td>
+      <td><%= r.counterparty ?? '—' %></td>
+      <td><%= r.settlement_acc ?? '—' %></td>
+      <td class="mono"><%= r.account_number ?? '—' %></td>
+      <td><%= r.head_name ?? '—' %></td>
+      <td><%= r.pm_name ?? '—' %></td>
+      <td><%= r.region ?? '—' %></td>
+      <td><%= r.activity_type ?? '—' %></td>
+      <td class="num"><%= r.amount != null ? r.amount.toLocaleString('ru-RU') : '—' %></td>
+      <td class="num"><%= r.rate_percent ?? '—' %></td>
+      <td class="num"><%= r.reserve != null ? r.reserve.toLocaleString('ru-RU') : '—' %></td>
+      <td class="num"><%= r.amount_rest != null ? r.amount_rest.toLocaleString('ru-RU') : '—' %></td>
+      <td class="small"><%= r.error_reason ?? '' %></td>
+      <% if (canEdit) { %>
+        <td><button class="btn btn-small" onclick="openEdit(<%- JSON.stringify(JSON.stringify(r)) %>)">✏ Редактировать</button></td>
+      <% } %>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+</div>
+
+<% if (canEdit) { %>
+<dialog id="editDialog">
+  <form method="post" id="editForm" class="edit-form">
+    <h2>Редактирование строки отчёта</h2>
+    <div class="grid2">
+      <label>Дата <input type="date" name="date" required></label>
+      <label>Подразделение <input name="department"></label>
+      <label>Контрагент / Статья <input name="counterparty"></label>
+      <label>Расчетный счет <input name="settlement_acc"></label>
+      <label>Номер р/с <input name="account_number"></label>
+      <label>Руководитель <input name="head_name"></label>
+      <label>ПМ <input name="pm_name"></label>
+      <label>Регион <input name="region"></label>
+      <label>Вид деятельности <input name="activity_type"></label>
+      <label>Сумма <input type="number" step="0.01" name="amount"></label>
+    </div>
+    <p class="hint">«% удержания», «Резерв» и «Сумма (Остаток)» будут рассчитаны автоматически
+      по активной ставке из справочника после сохранения.</p>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-ghost" onclick="document.getElementById('editDialog').close()">Отмена</button>
+      <button type="submit" class="btn btn-primary"
+        onclick="return confirm('Подтвердить изменения и сохранить отчёт?')">Одобрить и сохранить</button>
+    </div>
+  </form>
+</dialog>
+<script>
+  function openEdit(json) {
+    const r = JSON.parse(json);
+    const form = document.getElementById('editForm');
+    form.action = `/reports/<%= report.id %>/rows/${r.id}`;
+    for (const key of ['date','department','counterparty','settlement_acc','account_number','head_name','pm_name','region','activity_type','amount']) {
+      if (form.elements[key]) form.elements[key].value = r[key] ?? '';
+    }
+    document.getElementById('editDialog').showModal();
+  }
+</script>
+<% } %>
+<%- include('../partials/foot') %>

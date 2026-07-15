@@ -1,0 +1,51 @@
+<%- include('../partials/head') %>
+<h1>Отчёты о поступлениях</h1>
+
+<form class="filters" method="get" action="/reports">
+  <label>Дата формирования <input type="date" name="date" value="<%= filters.date %>"></label>
+  <% if (user.role === 'finance' || user.role === 'admin' || user.role === 'head') { %>
+    <label>ПМ <input name="pm" value="<%= filters.pm %>" placeholder="ФИО"></label>
+  <% } %>
+  <% if (user.role === 'finance' || user.role === 'admin') { %>
+    <label>Руководитель <input name="head" value="<%= filters.head %>" placeholder="ФИО"></label>
+    <label>Подразделение
+      <select name="department">
+        <option value="">— все —</option>
+        <% for (const d of departments) { %>
+          <option value="<%= d.name %>" <%= filters.department === d.name ? 'selected' : '' %>><%= d.name %></option>
+        <% } %>
+      </select>
+    </label>
+  <% } %>
+  <label>Контрагент <input name="counterparty" value="<%= filters.counterparty %>" placeholder="название"></label>
+  <button class="btn btn-primary" type="submit">Фильтровать</button>
+  <a class="btn btn-ghost" href="/reports">Сбросить</a>
+</form>
+
+<% if (reports.length === 0) { %>
+  <div class="card"><p>Отчётов пока нет.
+    <% if (user.role === 'finance' || user.role === 'admin') { %>
+      Перейдите в <a href="/statements">Выписки</a> и нажмите «Обработать выписки», либо дождитесь планировщика (10:00).
+    <% } %>
+  </p></div>
+<% } else { %>
+<table class="table">
+  <thead><tr><th>№</th><th>За период</th><th>Сформирован</th><th>Статус</th><th></th></tr></thead>
+  <tbody>
+  <% for (const r of reports) { %>
+    <tr>
+      <td>#<%= r.id %></td>
+      <td><%= r.report_date %></td>
+      <td><%= r.created_at %></td>
+      <td>
+        <% if (r.status === 'public') { %><span class="tag tag-green">Опубликован</span>
+        <% } else if (r.status === 'errors') { %><span class="tag tag-red">Есть ошибки</span>
+        <% } else { %><span class="tag">Черновик</span><% } %>
+      </td>
+      <td><a class="btn btn-small" href="/reports/<%= r.id %>">Открыть</a></td>
+    </tr>
+  <% } %>
+  </tbody>
+</table>
+<% } %>
+<%- include('../partials/foot') %>
