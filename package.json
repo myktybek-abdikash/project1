@@ -14,5 +14,11 @@
   "engines": {
     "node": ">=22.5"
   },
-  "license": "UNLICENSED"
+  "license": "UNLICENSED",
+  "dependencies": {
+    "ejs": "^6.0.1",
+    "exceljs": "^4.4.0",
+    "express": "^5.2.1",
+    "node-cron": "^4.6.0"
+  }
 }
