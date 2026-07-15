@@ -1,0 +1,25 @@
+services:
+  app:
+    build: .
+    ports:
+      - "4000:4000"
+    environment:
+      ADEMPIERE_URL: http://mock-adempiere:4100
+      SCHEDULE_CRON: "0 10 * * *"
+    volumes:
+      - finance-data:/app/data
+    depends_on:
+      - mock-adempiere
+    # При первом запуске заполняем демо-данные, затем стартуем сервер
+    command: sh -c "[ -f /app/data/finance.db ] || node src/db/seed.js; node src/server.js"
+
+  mock-adempiere:
+    build: .
+    command: node mock-adempiere/server.js
+    ports:
+      - "4100:4100"
+    environment:
+      PORT: "4100"
+
+volumes:
+  finance-data:

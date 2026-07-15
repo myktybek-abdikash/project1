@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "finance-module",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["src/server.js"],
+      "port": 4000
+    },
+    {
+      "name": "mock-adempiere",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["mock-adempiere/server.js"],
+      "port": 4100
+    }
+  ]
+}
